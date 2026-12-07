@@ -1,5 +1,6 @@
 #include <3ds.h>
 #include <citro2d.h>
+#include <ctype.h>
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -8,10 +9,10 @@
 
 // Dibujo para Nintendo 3DS
 // Pantalla inferior: lienzo (o paleta con L).
-// Pantalla superior: ajustes y paletas (cruceta, A, B).
-// Stick: grosor, dinamico.
+// Pantalla superior: panel de ajustes dibujado (cruceta, A, B).
+// Stick: grosor dinamico.
 
-#define MAX_STAMPS 5000
+#define MAX_STAMPS 4000
 #define MIN_WIDTH 1
 #define MAX_WIDTH 30
 #define PAL_MAX 16
@@ -28,12 +29,20 @@
 #define RGB8(r, g, b) ((u32)(0xFF000000u | ((b) << 16) | ((g) << 8) | (r)))
 #define DISPLAY_TRANSFER_FLAGS (GX_TRANSFER_FLIP_VERT(0) | GX_TRANSFER_OUT_TILED(0) | GX_TRANSFER_RAW_COPY(0) | GX_TRANSFER_IN_FORMAT(GX_TRANSFER_FMT_RGBA8) | GX_TRANSFER_OUT_FORMAT(GX_TRANSFER_FMT_RGB8))
 
+#define C_WHITE RGB8(255, 255, 255)
+#define C_GRAY RGB8(150, 156, 170)
+#define C_BG RGB8(20, 22, 30)
+#define C_PANEL RGB8(38, 41, 54)
+#define C_ROW RGB8(50, 54, 68)
+#define C_FOCUS RGB8(255, 213, 74)
+#define C_ACCENT RGB8(70, 120, 220)
+#define C_DARK RGB8(28, 30, 40)
+
 enum Tool { TOOL_LAPIZ, TOOL_CRAYON, TOOL_PINCEL, TOOL_COUNT };
-static const char *toolNames[TOOL_COUNT] = {"Lapiz", "Crayon", "Pincel"};
+static const char *toolNames[TOOL_COUNT] = {"LAPIZ", "CRAYON", "PINCEL"};
 
 enum Harmony { HM_MONO, HM_COMPL, HM_ANALOG, HM_TRIAD, HM_SPLIT, HM_COUNT };
-static const char *modeNames[HM_COUNT] = {"Monocromatico", "Complementario", "Analogo", "Triadico", "Dividido"};
-// Desplazamiento de tono y brillo de cada swatch segun la armonia
+static const char *modeNames[HM_COUNT] = {"MONOCROMATICO", "COMPLEMENTARIO", "ANALOGO", "TRIADICO", "DIVIDIDO"};
 static const float modeOff[HM_COUNT][SWATCHES] = {
     {0, 0, 0, 0, 0, 0},
     {0, 0, 180, 180, 0, 180},
@@ -50,6 +59,35 @@ static const float modeVal[HM_COUNT][SWATCHES] = {
 };
 
 enum Row { ROW_TOOL, ROW_PRIMARY, ROW_SECONDARY, ROW_MODE, ROW_PALETTE, ROW_ACTIONS, ROW_COUNT };
+
+// ---------- fuente de mapa de bits 5x7 ----------
+static const char FONT_CHARS[] = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ :.#/+-()!<>%";
+static const u8 FONT[][7] = {
+    {0x0E,0x11,0x13,0x15,0x19,0x11,0x0E}, {0x04,0x0C,0x04,0x04,0x04,0x04,0x0E},
+    {0x0E,0x11,0x01,0x02,0x04,0x08,0x1F}, {0x1F,0x02,0x04,0x02,0x01,0x11,0x0E},
+    {0x02,0x06,0x0A,0x12,0x1F,0x02,0x02}, {0x1F,0x10,0x1E,0x01,0x01,0x11,0x0E},
+    {0x06,0x08,0x10,0x1E,0x11,0x11,0x0E}, {0x1F,0x01,0x02,0x04,0x08,0x08,0x08},
+    {0x0E,0x11,0x11,0x0E,0x11,0x11,0x0E}, {0x0E,0x11,0x11,0x0F,0x01,0x02,0x0C},
+    {0x0E,0x11,0x11,0x11,0x1F,0x11,0x11}, {0x1E,0x11,0x11,0x1E,0x11,0x11,0x1E},
+    {0x0E,0x11,0x10,0x10,0x10,0x11,0x0E}, {0x1C,0x12,0x11,0x11,0x11,0x12,0x1C},
+    {0x1F,0x10,0x10,0x1E,0x10,0x10,0x1F}, {0x1F,0x10,0x10,0x1E,0x10,0x10,0x10},
+    {0x0E,0x11,0x10,0x17,0x11,0x11,0x0F}, {0x11,0x11,0x11,0x1F,0x11,0x11,0x11},
+    {0x0E,0x04,0x04,0x04,0x04,0x04,0x0E}, {0x07,0x02,0x02,0x02,0x02,0x12,0x0C},
+    {0x11,0x12,0x14,0x18,0x14,0x12,0x11}, {0x10,0x10,0x10,0x10,0x10,0x10,0x1F},
+    {0x11,0x1B,0x15,0x15,0x11,0x11,0x11}, {0x11,0x11,0x19,0x15,0x13,0x11,0x11},
+    {0x0E,0x11,0x11,0x11,0x11,0x11,0x0E}, {0x1E,0x11,0x11,0x1E,0x10,0x10,0x10},
+    {0x0E,0x11,0x11,0x11,0x15,0x12,0x0D}, {0x1E,0x11,0x11,0x1E,0x14,0x12,0x11},
+    {0x0F,0x10,0x10,0x0E,0x01,0x01,0x1E}, {0x1F,0x04,0x04,0x04,0x04,0x04,0x04},
+    {0x11,0x11,0x11,0x11,0x11,0x11,0x0E}, {0x11,0x11,0x11,0x11,0x11,0x0A,0x04},
+    {0x11,0x11,0x11,0x15,0x15,0x15,0x0A}, {0x11,0x11,0x0A,0x04,0x0A,0x11,0x11},
+    {0x11,0x11,0x11,0x0A,0x04,0x04,0x04}, {0x1F,0x01,0x02,0x04,0x08,0x10,0x1F},
+    {0,0,0,0,0,0,0}, {0x00,0x04,0x04,0x00,0x04,0x04,0x00}, {0,0,0,0,0,0x0C,0x0C},
+    {0x0A,0x1F,0x0A,0x0A,0x1F,0x0A,0x00}, {0x01,0x01,0x02,0x04,0x08,0x10,0x10},
+    {0x00,0x04,0x04,0x1F,0x04,0x04,0x00}, {0,0,0,0x1F,0,0,0},
+    {0x02,0x04,0x08,0x08,0x08,0x04,0x02}, {0x08,0x04,0x02,0x02,0x02,0x04,0x08},
+    {0x04,0x04,0x04,0x04,0x04,0x00,0x04}, {0x02,0x04,0x08,0x10,0x08,0x04,0x02},
+    {0x08,0x04,0x02,0x01,0x02,0x04,0x08}, {0x18,0x19,0x02,0x04,0x08,0x13,0x03},
+};
 
 typedef struct {
     s16 x, y;
@@ -224,42 +262,121 @@ static void saveCurrent(void) {
     savePalettes();
 }
 
-// ---------- pantallas ----------
+// ---------- dibujo de texto y paneles ----------
 
-static void rowLine(int r, const char *label, const char *value) {
-    printf("%s%c %-17s %s\x1b[0m\n", row == r ? "\x1b[33m" : "", row == r ? '>' : ' ', label, value);
-}
-
-static void drawTop(void) {
-    consoleClear();
-    char h1[8], h2[8], hs[8];
-    hexOf(primaryColor, h1);
-    hexOf(secondaryColor, h2);
-    printf("DIBUJO   Stick: grosor   L: paleta\n");
-    printf("Cruceta: mover/cambiar  A: elegir  B: volver\n\n");
-    printf("  Grosor: %2d px\n\n", width);
-    rowLine(ROW_TOOL, "Herramienta", toolNames[tool]);
-    rowLine(ROW_PRIMARY, "Color principal", h1);
-    rowLine(ROW_SECONDARY, "Color secundario", h2);
-    rowLine(ROW_MODE, "Armonia", modeNames[harmony]);
-    rowLine(ROW_PALETTE, "Paleta guardada",
-            paletteCount > 0 ? palettes[paletteSel].name : "(ninguna)");
-    rowLine(ROW_ACTIONS, "Guardar actual", "A: guardar  Y: borrar paleta");
-    printf("\nActual: ");
-    for (int i = 0; i < SWATCHES; i++) {
-        hexOf(swatch[i], hs);
-        printf("%s ", hs);
+static void txt(float x, float y, int sc, u32 col, const char *s) {
+    for (; *s; s++) {
+        char ch = (char)toupper((unsigned char)*s);
+        const char *p = strchr(FONT_CHARS, ch);
+        if (!p || ch == 0) p = strchr(FONT_CHARS, ' ');
+        const u8 *g = FONT[p - FONT_CHARS];
+        for (int r = 0; r < 7; r++) {
+            int c = 0;
+            while (c < 5) {
+                if (g[r] & (0x10 >> c)) {
+                    int start = c;
+                    while (c < 5 && (g[r] & (0x10 >> c))) c++;
+                    C2D_DrawRectSolid(x + start * sc, y + r * sc, 0, (c - start) * sc, sc, col);
+                } else {
+                    c++;
+                }
+            }
+        }
+        x += 6 * sc;
     }
-    printf("\n\n%s", overlay ? "Paleta abierta: toca el circulo y los colores." : "Lienzo: dibuja con el stylus.");
 }
 
-static bool inRect(float x, float y, float rx, float ry, float rw, float rh) {
-    return x >= rx && x < rx + rw && y >= ry && y < ry + rh;
+static void outline(float x, float y, float w, float h, u32 c) {
+    C2D_DrawRectSolid(x, y, 0, w, 2, c);
+    C2D_DrawRectSolid(x, y + h - 2, 0, w, 2, c);
+    C2D_DrawRectSolid(x, y, 0, 2, h, c);
+    C2D_DrawRectSolid(x + w - 2, y, 0, 2, h, c);
+}
+
+static void truncName(char *dst, const char *src, int max) {
+    strncpy(dst, src, max);
+    dst[max] = 0;
+}
+
+static void drawTopUI(void) {
+    // encabezado
+    C2D_DrawRectSolid(0, 0, 0, 400, 26, RGB8(35, 38, 50));
+    txt(10, 6, 2, C_WHITE, "DIBUJO");
+    txt(150, 9, 1, C_GRAY, "STICK: GROSOR   L: PALETA   B: VOLVER");
+
+    // columna izquierda: grosor y herramienta
+    C2D_DrawRectSolid(8, 34, 0, 190, 196, C_PANEL);
+    txt(16, 40, 1, C_GRAY, "GROSOR");
+    char nb[8];
+    snprintf(nb, sizeof nb, "%d", width);
+    txt(16, 52, 4, C_WHITE, nb);
+    txt(16 + 6 * 4 * (int)strlen(nb) + 8, 66, 2, C_GRAY, "PX");
+    C2D_DrawRectSolid(16, 100, 0, 174, 8, C_DARK);
+    C2D_DrawRectSolid(16, 100, 0, 174.0f * width / MAX_WIDTH, 8, C_ACCENT);
+
+    txt(16, 116, 1, C_GRAY, "HERRAMIENTA");
+    for (int i = 0; i < TOOL_COUNT; i++) {
+        float y = 128 + i * 20;
+        C2D_DrawRectSolid(16, y, 0, 174, 16, i == tool ? C_ACCENT : C_ROW);
+        txt(24, y + 4, 1, C_WHITE, toolNames[i]);
+    }
+    if (row == ROW_TOOL) outline(12, 124, 182, 68, C_FOCUS);
+
+    txt(16, 198, 1, C_GRAY, "ACTUAL");
+    for (int i = 0; i < SWATCHES; i++) {
+        C2D_DrawRectSolid(16 + i * 30, 208, 0, 26, 16, swatch[i]);
+    }
+
+    // columna derecha: filas enfocables
+    const int rowY[ROW_COUNT] = {0, 34, 74, 114, 154, 194};
+    const float rx = 206, rw = 186, rh = 36;
+
+    // principal
+    C2D_DrawRectSolid(rx, rowY[ROW_PRIMARY], 0, rw, rh, C_ROW);
+    txt(rx + 8, rowY[ROW_PRIMARY] + 4, 1, C_GRAY, "PRINCIPAL");
+    char hx[8];
+    hexOf(primaryColor, hx);
+    txt(rx + 8, rowY[ROW_PRIMARY] + 16, 2, C_WHITE, hx);
+    C2D_DrawRectSolid(rx + 120, rowY[ROW_PRIMARY] + 5, 0, 56, 26, primaryColor);
+
+    // secundario
+    C2D_DrawRectSolid(rx, rowY[ROW_SECONDARY], 0, rw, rh, C_ROW);
+    txt(rx + 8, rowY[ROW_SECONDARY] + 4, 1, C_GRAY, "SECUNDARIO");
+    hexOf(secondaryColor, hx);
+    txt(rx + 8, rowY[ROW_SECONDARY] + 16, 2, C_WHITE, hx);
+    C2D_DrawRectSolid(rx + 120, rowY[ROW_SECONDARY] + 5, 0, 56, 26, secondaryColor);
+
+    // armonia
+    C2D_DrawRectSolid(rx, rowY[ROW_MODE], 0, rw, rh, C_ROW);
+    txt(rx + 8, rowY[ROW_MODE] + 4, 1, C_GRAY, "ARMONIA (<>)");
+    char mn[20];
+    truncName(mn, modeNames[harmony], 13);
+    txt(rx + 8, rowY[ROW_MODE] + 16, 2, C_WHITE, mn);
+
+    // paleta guardada
+    C2D_DrawRectSolid(rx, rowY[ROW_PALETTE], 0, rw, rh, C_ROW);
+    txt(rx + 8, rowY[ROW_PALETTE] + 4, 1, C_GRAY, "PALETA GUARDADA (<>)");
+    char pn[PAL_NAME];
+    if (paletteCount > 0) truncName(pn, palettes[paletteSel].name, 13);
+    else truncName(pn, "NINGUNA", 13);
+    txt(rx + 8, rowY[ROW_PALETTE] + 16, 2, C_WHITE, pn);
+
+    // acciones
+    C2D_DrawRectSolid(rx, rowY[ROW_ACTIONS], 0, rw, rh, C_ROW);
+    txt(rx + 8, rowY[ROW_ACTIONS] + 4, 1, C_GRAY, "ACCIONES");
+    txt(rx + 8, rowY[ROW_ACTIONS] + 18, 1, C_WHITE, "A: GUARDAR   Y: BORRAR");
+
+    // enfoque
+    if (row != ROW_TOOL) outline(rx - 2, rowY[row] - 2, rw + 4, rh + 4, C_FOCUS);
 }
 
 static void setTargetColor(u32 c) {
     if (target == 0) primaryColor = c;
     else secondaryColor = c;
+}
+
+static bool inRect(float x, float y, float rx, float ry, float rw, float rh) {
+    return x >= rx && x < rx + rw && y >= ry && y < ry + rh;
 }
 
 static void drawWheel(void) {
@@ -280,27 +397,23 @@ static void drawWheel(void) {
             C2D_DrawTriangle(x00, y00, c00, x11, y11, c11, x10, y10, c10, 0);
         }
     }
-    // marcador del tono/saturacion actual
     float mx = WHEEL_CX + baseSat * WHEEL_R * cosf(baseHue * PI_F / 180.0f);
     float my = WHEEL_CY + baseSat * WHEEL_R * sinf(baseHue * PI_F / 180.0f);
-    C2D_DrawCircleSolid(mx, my, 0, 6, RGB8(255, 255, 255));
+    C2D_DrawCircleSolid(mx, my, 0, 6, C_WHITE);
     C2D_DrawCircleSolid(mx, my, 0, 3, RGB8(0, 0, 0));
 }
 
 static void drawOverlay(void) {
     C2D_DrawRectSolid(0, 0, 0, 320, 240, RGB8(30, 32, 40));
     drawWheel();
-    // seis swatches: 2 columnas x 3 filas
     for (int i = 0; i < SWATCHES; i++) {
         int col = i % 2, rw = i / 2;
         C2D_DrawRectSolid(200 + col * 52, 10 + rw * 52, 0, 46, 46, swatch[i]);
     }
-    // botones principal / secundario (marcado el activo)
-    if (target == 0) C2D_DrawRectSolid(198, 178, 0, 50, 30, RGB8(255, 255, 255));
-    else C2D_DrawRectSolid(250, 178, 0, 50, 30, RGB8(255, 255, 255));
+    if (target == 0) C2D_DrawRectSolid(198, 178, 0, 50, 30, C_WHITE);
+    else C2D_DrawRectSolid(250, 178, 0, 50, 30, C_WHITE);
     C2D_DrawRectSolid(200, 180, 0, 46, 26, primaryColor);
     C2D_DrawRectSolid(252, 180, 0, 46, 26, secondaryColor);
-    // guardar paleta
     C2D_DrawRectSolid(200, 212, 0, 98, 22, RGB8(60, 160, 80));
 }
 
@@ -318,11 +431,12 @@ static void drawStamps(void) {
 int main(int argc, char *argv[]) {
     gfxInitDefault();
     C3D_Init(C3D_DEFAULT_CMDBUF_SIZE * 2);
-    C2D_Init(8192);
+    C2D_Init(16384);
     C2D_Prepare();
+    C3D_RenderTarget *top = C3D_RenderTargetCreate(240, 400, GPU_RB_RGBA8, GPU_RB_DEPTH24_STENCIL8);
+    C3D_RenderTargetSetOutput(top, GFX_TOP, GFX_LEFT, DISPLAY_TRANSFER_FLAGS);
     C3D_RenderTarget *bot = C3D_RenderTargetCreate(240, 320, GPU_RB_RGBA8, GPU_RB_DEPTH24_STENCIL8);
     C3D_RenderTargetSetOutput(bot, GFX_BOTTOM, GFX_LEFT, DISPLAY_TRANSFER_FLAGS);
-    consoleInit(GFX_TOP, NULL);
 
     primaryColor = RGB8(0, 0, 0);
     secondaryColor = RGB8(255, 255, 255);
@@ -363,7 +477,6 @@ int main(int argc, char *argv[]) {
         }
 
         if (!overlay) {
-            // navegacion del panel superior
             if (down & KEY_DOWN) row = (row + 1) % ROW_COUNT;
             if (down & KEY_UP) row = (row + ROW_COUNT - 1) % ROW_COUNT;
             if (down & (KEY_LEFT | KEY_RIGHT)) {
@@ -372,8 +485,9 @@ int main(int argc, char *argv[]) {
                 else if (row == ROW_MODE) {
                     harmony = (harmony + dir + HM_COUNT) % HM_COUNT;
                     genSwatches();
-                } else if (row == ROW_PALETTE && paletteCount > 0)
+                } else if (row == ROW_PALETTE && paletteCount > 0) {
                     paletteSel = (paletteSel + dir + paletteCount) % paletteCount;
+                }
             }
             if (down & KEY_A) {
                 if (row == ROW_PALETTE && paletteCount > 0) {
@@ -385,7 +499,7 @@ int main(int argc, char *argv[]) {
                     overlay = true;
                 }
             }
-            if ((down & KEY_Y) && row == ROW_PALETTE) deletePalette(paletteSel);
+            if ((down & KEY_Y) && row == ROW_ACTIONS) deletePalette(paletteSel);
             if (down & KEY_X) {
                 u32 tmp = primaryColor;
                 primaryColor = secondaryColor;
@@ -429,13 +543,17 @@ int main(int argc, char *argv[]) {
             wasTouching = touching;
         }
 
-        drawTop();
-
         C3D_FrameBegin(C3D_FRAME_SYNCDRAW);
+
+        C2D_TargetClear(top, C_BG);
+        C2D_SceneBegin(top);
+        drawTopUI();
+
         C2D_TargetClear(bot, RGB8(245, 245, 245));
         C2D_SceneBegin(bot);
         if (overlay) drawOverlay();
         else drawStamps();
+
         C3D_FrameEnd(0);
     }
 
