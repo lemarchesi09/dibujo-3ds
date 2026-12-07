@@ -8,18 +8,34 @@ permissions:
   contents: write
 
 jobs:
-  build:
+  compilar:
     runs-on: ubuntu-latest
     container: devkitpro/devkitarm
     steps:
       - uses: actions/checkout@v4
 
-      - name: Instalar libctru y citro2d
-        run: |
-          dkp-pacman -Sy --noconfirm 3ds-dev || echo 'Sync fallo; uso los paquetes de la imagen'
+      - name: Actualizar paquetes (si el servidor responde)
+        run: dkp-pacman -Sy --noconfirm 3ds-dev || echo 'Sync fallo; uso los paquetes de la imagen'
 
       - name: Compilar .elf y .3dsx
         run: make
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: compilacion
+          path: |
+            dibujo.elf
+            dibujo.smdh
+            dibujo.3dsx
+            dibujo.rsf
+
+  cia:
+    needs: compilar
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: compilacion
 
       - name: Descargar makerom
         run: |
@@ -28,7 +44,6 @@ jobs:
           curl -sSL -o makerom.zip "$URL"
           unzip -o -q makerom.zip
           find . -type f -name makerom -exec chmod +x {} +
-          find . -type f -name makerom
 
       - name: Generar CIA
         run: |
@@ -39,8 +54,8 @@ jobs:
         with:
           name: dibujo
           path: |
-            dibujo.3dsx
             dibujo.cia
+            dibujo.3dsx
 
       - name: Publicar en Release "latest"
         if: github.ref == 'refs/heads/main'
