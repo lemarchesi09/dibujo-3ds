@@ -26,42 +26,5 @@ AccessControlInfo:
   AffinityMask            : 1
   Priority                : 16
   DescVersion             : 2
-  ServiceAccessControl:
-    - APT:U
-    - gsp::Gpu
-    - hid:USER
-    - srv:
-    - fs:USER
-  SystemCallAccess:
-    ControlMemory: 1
-    QueryMemory: 2
-    ExitProcess: 3
-    CreateThread: 8
-    ExitThread: 9
-    SleepThread: 10
-    GetThreadPriority: 11
-    SetThreadPriority: 12
-    CreateMutex: 19
-    ReleaseMutex: 20
-    CreateEvent: 23
-    SignalEvent: 24
-    ClearEvent: 25
-    CreateMemoryBlock: 30
-    MapMemoryBlock: 31
-    UnmapMemoryBlock: 32
-    CreateAddressArbiter: 33
-    ArbitrateAddress: 34
-    CloseHandle: 35
-    WaitSynchronization1: 36
-    WaitSynchronizationN: 37
-    SignalAndWait: 38
-    GetSystemTick: 40
-    GetSystemInfo: 42
-    ConnectToPort: 45
-    SendSyncRequest1: 46
-    SendSyncRequest2: 47
-    SendSyncRequest3: 48
-    SendSyncRequest4: 49
-    SendSyncRequest: 50
-    GetProcessId: 53
-    GetThreadId: 55
+  ServiceAccessControl: [ APT:U, gsp::Gpu, hid:USER, srv:, fs:USER ]
+  SystemCallAccess: [ ControlMemory, QueryMemory, ExitProcess, CreateThread, ExitThread, SleepThread, GetThreadPriority, SetThreadPriority, CreateMutex, ReleaseMutex, CreateEvent, SignalEvent, ClearEvent, CreateMemoryBlock, MapMemoryBlock, UnmapMemoryBlock, CreateAddressArbiter, ArbitrateAddress, CloseHandle, WaitSynchronization1, WaitSynchronizationN, SignalAndWait, GetSystemTick, GetSystemInfo, ConnectToPort, SendSyncRequest1, SendSyncRequest2, SendSyncRequest3, SendSyncRequest4, SendSyncRequest, GetProcessId, GetThreadId ]
