@@ -15,7 +15,7 @@ SRC := $(wildcard source/*.c)
 OBJ := $(patsubst source/%.c,build/%.o,$(SRC))
 
 ARCH := -march=armv6k -mtune=mpcore -mfloat-abi=hard -mtp=soft
-CFLAGS := -g -Wall -O2 -mword-relocations -ffunction-sections $(ARCH) -D_3DS
+CFLAGS := -g -Wall -O2 -mword-relocations -ffunction-sections $(ARCH) -D__3DS__
 LDFLAGS := -specs=3dsx.specs -g $(ARCH)
 
 LIBDIRS := $(PORTLIBS) $(CTRULIB)
