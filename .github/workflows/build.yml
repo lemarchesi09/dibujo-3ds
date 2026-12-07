@@ -16,7 +16,7 @@ jobs:
 
       - name: Instalar libctru y citro2d
         run: |
-          for i in 1 2 3 4 5; do dkp-pacman -Sy --noconfirm 3ds-dev && exit 0; sleep 20; done; exit 1
+          dkp-pacman -Sy --noconfirm 3ds-dev || echo 'Sync fallo; uso los paquetes de la imagen'
 
       - name: Compilar .elf y .3dsx
         run: make
