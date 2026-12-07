@@ -11,6 +11,8 @@
 //   START: salir.
 
 #define MAX_STAMPS 20000
+#define RGB8(r, g, b) ((u32)(0xFF000000u | ((b) << 16) | ((g) << 8) | (r)))
+#define DISPLAY_TRANSFER_FLAGS (GX_TRANSFER_FLIP_VERT(0) | GX_TRANSFER_OUT_TILED(0) | GX_TRANSFER_RAW_COPY(0) | GX_TRANSFER_IN_FORMAT(GX_TRANSFER_FMT_RGBA8) | GX_TRANSFER_OUT_FORMAT(GX_TRANSFER_FMT_RGB8) | GX_TRANSFER_NO_DPI(0))
 #define MIN_WIDTH 1
 #define MAX_WIDTH 24
 
@@ -24,14 +26,14 @@ static Stamp stamps[MAX_STAMPS];
 static int stampCount = 0;
 
 static const u32 palette[] = {
-	C2D_Color32(0, 0, 0, 255),
-	C2D_Color32(255, 255, 255, 255),
-	C2D_Color32(230, 30, 30, 255),
-	C2D_Color32(30, 160, 60, 255),
-	C2D_Color32(30, 90, 230, 255),
-	C2D_Color32(250, 200, 0, 255),
-	C2D_Color32(150, 70, 200, 255),
-	C2D_Color32(255, 130, 0, 255),
+	RGB8(0, 0, 0),
+	RGB8(255, 255, 255),
+	RGB8(230, 30, 30),
+	RGB8(30, 160, 60),
+	RGB8(30, 90, 230),
+	RGB8(250, 200, 0),
+	RGB8(150, 70, 200),
+	RGB8(255, 130, 0),
 };
 #define PALETTE_N (sizeof(palette) / sizeof(palette[0]))
 
@@ -110,7 +112,7 @@ int main(int argc, char *argv[]) {
 
 		C3D_FrameBegin(C3D_FRAME_SYNCDRAW);
 
-		C2D_TargetClear(bot, C2D_Color32(245, 245, 245, 255));
+		C2D_TargetClear(bot, RGB8(245, 245, 245));
 		C2D_SceneBegin(bot);
 		for (int i = 0; i < stampCount; i++) {
 			Stamp s = stamps[i];
@@ -119,9 +121,9 @@ int main(int argc, char *argv[]) {
 		}
 
 		// Pantalla superior: indicadores de grosor y color actual.
-		C2D_TargetClear(top, C2D_Color32(20, 20, 30, 255));
+		C2D_TargetClear(top, RGB8(20, 20, 30));
 		C2D_SceneBegin(top);
-		C2D_DrawRectSolid(20, 100, 0, width * 12, 20, C2D_Color32(255, 255, 255, 255));
+		C2D_DrawRectSolid(20, 100, 0, width * 12, 20, RGB8(255, 255, 255));
 		C2D_DrawRectSolid(20, 140, 0, 60, 60, palette[colorIdx]);
 
 		C3D_FrameEnd(0);
