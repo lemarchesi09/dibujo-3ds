@@ -27,11 +27,11 @@ AccessControlInfo:
   Priority                : 16
   DescVersion             : 2
   HandleTableSize         : 0x200
-  ServiceAccessControl    : APT:U
-  ServiceAccessControl    : gsp::Gpu
-  ServiceAccessControl    : hid:USER
-  ServiceAccessControl    : fs:USER
-  ServiceAccessControl    : srv:
+  ServiceAccessControl    : "APT:U"
+  ServiceAccessControl    : "gsp::Gpu"
+  ServiceAccessControl    : "hid:USER"
+  ServiceAccessControl    : "fs:USER"
+  ServiceAccessControl    : "srv:"
   SystemCallAccess:
     ControlMemory: 1
     QueryMemory: 2
