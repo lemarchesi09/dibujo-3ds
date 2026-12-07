@@ -48,7 +48,7 @@ jobs:
       - name: Generar CIA
         run: |
           M=$(find tools -type f -name makerom | head -1)
-          "$M" -help 2>&1 | head -120 || true
+          "$M" -exthelp 2>&1 | head -300 || true
           "$M" -f cia -o dibujo.cia -target t -rsf dibujo.rsf -elf dibujo.elf -icon dibujo.smdh
 
       - uses: actions/upload-artifact@v4
