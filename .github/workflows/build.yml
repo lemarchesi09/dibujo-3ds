@@ -22,13 +22,9 @@ jobs:
 
       - name: Descargar makerom y bannertool
         run: |
-          mkdir -p tools && cd tools
-          curl -sSL -o makerom.zip "$(curl -sL https://api.github.com/repos/3DSGuy/Project_CTR/releases/latest | grep browser_download_url | grep -i ubuntu | grep -i zip | head -1 | cut -d '"' -f 4)"
-          curl -sSL -o bannertool.zip https://github.com/Steveice10/bannertool/releases/latest/download/bannertool.zip
-          unzip -o -q makerom.zip
-          unzip -o -q bannertool.zip
-          find . -type f \( -name makerom -o -name bannertool \) -exec chmod +x {} \;
-          find . -type f \( -name makerom -o -name bannertool \)
+          curl -sL https://api.github.com/repos/Steveice10/bannertool/releases/latest | grep browser_download_url || true
+          curl -sL https://api.github.com/repos/3DSGuy/Project_CTR/releases/latest | grep browser_download_url || true
+          exit 1
 
       - name: Generar banner y CIA
         run: |
