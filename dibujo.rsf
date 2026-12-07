@@ -1,0 +1,24 @@
+BasicInfo:
+  Title                   : "Dibujo"
+  CompanyCode             : "00"
+  ProductCode             : CTR-P-DIBU
+  ContentType             : Application
+
+TitleInfo:
+  Category                : Application
+  UniqueId                : 0xDB001
+  Version                 : 0
+
+Option:
+  UseOnSD                 : true
+  FreeProductCode         : true
+  MediaFootPadding        : false
+  EnableCrypt             : false
+  EnableCompress          : true
+
+AccessControlInfo:
+  CoreVersion             : 2
+  IdealProcessor          : 0
+  AffinityMask            : 1
+  Priority                : 16
+  DescVersion             : 2

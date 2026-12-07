@@ -4,6 +4,9 @@ on:
   push:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -14,10 +17,39 @@ jobs:
       - name: Instalar libctru y citro2d
         run: dkp-pacman -Sy --noconfirm 3ds-dev
 
-      - name: Compilar
+      - name: Compilar .elf y .3dsx
         run: make
+
+      - name: Descargar makerom y bannertool
+        run: |
+          mkdir -p tools && cd tools
+          curl -sSL -o makerom.zip "$(curl -sL https://api.github.com/repos/3DSGuy/Project_CTR/releases/latest | grep browser_download_url | grep -i ubuntu | grep -i zip | head -1 | cut -d '"' -f 4)"
+          curl -sSL -o bannertool.zip https://github.com/Steveice10/bannertool/releases/latest/download/bannertool.zip
+          unzip -o -q makerom.zip
+          unzip -o -q bannertool.zip
+          find . -type f \( -name makerom -o -name bannertool \) -exec chmod +x {} \;
+          find . -type f \( -name makerom -o -name bannertool \)
+
+      - name: Generar banner y CIA
+        run: |
+          B=$(find tools -type f -name bannertool | head -1)
+          M=$(find tools -type f -name makerom | head -1)
+          "$B" makebanner -i banner.png -a sound.wav -o dibujo.bnr
+          "$M" -f cia -o dibujo.cia -target t -rsf dibujo.rsf -elf dibujo.elf -icon dibujo.smdh -banner dibujo.bnr
 
       - uses: actions/upload-artifact@v4
         with:
-          name: dibujo-3dsx
-          path: dibujo.3dsx
+          name: dibujo
+          path: |
+            dibujo.3dsx
+            dibujo.cia
+
+      - name: Publicar en Release "latest"
+        if: github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: Dibujo (última versión)
+          files: |
+            dibujo.cia
+            dibujo.3dsx
