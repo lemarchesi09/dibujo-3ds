@@ -20,18 +20,19 @@ jobs:
       - name: Compilar .elf y .3dsx
         run: make
 
-      - name: Descargar makerom y bannertool
+      - name: Descargar makerom
         run: |
-          curl -sL https://api.github.com/repos/Steveice10/bannertool/releases/latest | grep browser_download_url || true
-          curl -sL https://api.github.com/repos/3DSGuy/Project_CTR/releases/latest | grep browser_download_url || true
-          exit 1
+          mkdir -p tools && cd tools
+          URL=$(curl -sL https://api.github.com/repos/3DSGuy/Project_CTR/releases/latest | grep browser_download_url | grep ubuntu_x86_64 | head -1 | cut -d '"' -f 4)
+          curl -sSL -o makerom.zip "$URL"
+          unzip -o -q makerom.zip
+          find . -type f -name makerom -exec chmod +x {} \;
+          find . -type f -name makerom
 
-      - name: Generar banner y CIA
+      - name: Generar CIA
         run: |
-          B=$(find tools -type f -name bannertool | head -1)
           M=$(find tools -type f -name makerom | head -1)
-          "$B" makebanner -i banner.png -a sound.wav -o dibujo.bnr
-          "$M" -f cia -o dibujo.cia -target t -rsf dibujo.rsf -elf dibujo.elf -icon dibujo.smdh -banner dibujo.bnr
+          "$M" -f cia -o dibujo.cia -target t -rsf dibujo.rsf -elf dibujo.elf -icon dibujo.smdh
 
       - uses: actions/upload-artifact@v4
         with:
