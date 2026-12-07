@@ -26,7 +26,6 @@ AccessControlInfo:
   AffinityMask            : 1
   Priority                : 16
   DescVersion             : 2
-  ServiceAccessControl: [ APT:U, gsp::Gpu, hid:USER, srv:, fs:USER ]
   SystemCallAccess:
     ControlMemory: 1
     QueryMemory: 2
