@@ -33,7 +33,7 @@ $(TARGET).elf: $(OBJ)
 	$(CC) $(LDFLAGS) $(OBJ) $(LIBPATHS) $(LIBS) -o $@
 
 $(TARGET).smdh:
-	smdhtool --create "$(APP_TITLE)" "$(APP_DESCRIPTION)" "$(APP_AUTHOR)" $@
+	smdhtool --create "$(APP_TITLE)" "$(APP_DESCRIPTION)" "$(APP_AUTHOR)" icon.png $@
 
 $(TARGET).3dsx: $(TARGET).elf $(TARGET).smdh
 	3dsxtool $< $@ --smdh=$(TARGET).smdh
