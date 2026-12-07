@@ -10,7 +10,7 @@ TitleInfo:
   Version                 : 0
 
 Option:
-  UseOnSD                 : true
+  UseOnSD                 : false
   FreeProductCode         : true
   MediaFootPadding        : false
   EnableCrypt             : false
